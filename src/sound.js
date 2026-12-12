@@ -258,8 +258,17 @@ function ceiling(ac, destination) {
 // The sustained choir is D3 and the bell's strongest partial is D4. An
 // eight-bar call and answer at 50 BPM, with a different ending on each pass.
 // All pitches come from the recordings. No game events or random numbers.
-function menuScore(ac, samples, mix, volume) {
+function menuScore(ac, samples, pending, mix, volume) {
   const sources = new Set()
+  let stopped = false
+  // Join the current phrase as each recording arrives. A late response must
+  // never restart the theme after the player has entered the chapel.
+  function whenReady(key, play) {
+    if (samples[key]) return play(samples[key])
+    pending.get(key)?.then(() => {
+      if (!stopped && samples[key]) play(samples[key])
+    })
+  }
   const fade = gain(ac, mix, 0)
   const level = gain(ac, fade, volume)
   const veil = ac.createBiquadFilter()
@@ -284,33 +293,39 @@ function menuScore(ac, samples, mix, volume) {
     return [node, amp.gain]
   }
   for (const [key, rate, weight] of [['ambience', 0.92, 1.07], ['vault', 0.79, 0.047]]) {
-    if (!samples[key]) continue
-    const [node, amp] = voice(key, rate, 0)
-    // The original ambience buffers already have a crossfade in their tails.
-    node.loopStart = Math.floor(Math.min(node.buffer.length / 8, ac.sampleRate * 0.8)) / ac.sampleRate
-    node.loopEnd = node.buffer.duration
-    node.loop = true
-    amp.value = weight
-    node.start(start, node.loopStart)
+    whenReady(key, (buffer) => {
+      const [node, amp] = voice(key, rate, 0)
+      // The original ambience buffers already have a crossfade in their tails.
+      node.loopStart = Math.floor(Math.min(buffer.length / 8, ac.sampleRate * 0.8)) / ac.sampleRate
+      node.loopEnd = buffer.duration
+      node.loop = true
+      const at = Math.max(start, ac.currentTime + 0.01)
+      amp.setValueAtTime(0, at)
+      amp.linearRampToValueAtTime(weight, at + 0.8)
+      node.start(at, node.loopStart)
+    })
   }
   let bar = start, answer = false
   function phrase() {
     if (ac.currentTime + 2 < bar) return
     bar = Math.max(bar, ac.currentTime + 0.01)
     const note = (beat, semitones, beats, weight, pan, key = 'voices') => {
-      const buffer = samples[key]
-      if (!buffer) return
-      const rate = 2 ** (semitones / 12)
-      const [node, amp] = voice(key, rate, pan)
-      const sung = key === 'voices'
-      const offset = sung ? 0.34 : 0.075
-      const at = bar + beat * 1.2
-      const length = Math.min(beats * 1.2, (buffer.duration - offset) / rate)
-      amp.setValueAtTime(0, at)
-      amp.linearRampToValueAtTime(weight, at + (sung ? 0.72 : 0.061))
-      amp.setValueAtTime(weight, at + length * 0.62)
-      amp.linearRampToValueAtTime(0, at + length)
-      node.start(at, offset, length * rate)
+      const due = bar + beat * 1.2
+      whenReady(key, (buffer) => {
+        const at = Math.max(due, ac.currentTime + 0.01)
+        const late = at - due
+        const rate = 2 ** (semitones / 12)
+        const sung = key === 'voices'
+        const offset = (sung ? 0.34 : 0.075) + late * rate
+        const length = Math.min(beats * 1.2 - late, (buffer.duration - offset) / rate)
+        if (length < 0.15) return
+        const [node, amp] = voice(key, rate, pan)
+        amp.setValueAtTime(0, at)
+        amp.linearRampToValueAtTime(weight, at + Math.min(sung ? 0.72 : 0.061, length * 0.4))
+        amp.setValueAtTime(weight, at + length * 0.62)
+        amp.linearRampToValueAtTime(0, at + length)
+        node.start(at, offset, length * rate)
+      })
     }
     note(0.12, 0, 5, 0.17, -0.32, 'bell')
     note(0.3, -4, 4, 0.115, 0.16, 'tollSub')
@@ -335,6 +350,7 @@ function menuScore(ac, samples, mix, volume) {
   return {
     level,
     stop() {
+      stopped = true
       clearInterval(timer)
       const now = ac.currentTime, value = fade.gain.value
       fade.gain.cancelScheduledValues(now)
@@ -512,7 +528,12 @@ export class Sound {
         end = performance.now() + 2
       }
     }
-    if (!menuOnly) this.verb.buffer = room(ac)
+    if (menuOnly) {
+      const opening = ['voices', 'bell', 'ambience'].map(key => this.decoding.get(key)).filter(Boolean)
+      if (opening.length) await Promise.race(opening)
+      return
+    }
+    this.verb.buffer = room(ac)
     await Promise.all(jobs)
     if (!this.song && fallback) await decode('music')
     if (!this.song && this.samples.music) selectSong(this.samples.music)
@@ -625,7 +646,7 @@ export class Sound {
       slide(this.impact.gain, 0, 0.018, ac.currentTime)
       await ready
       if (this.menuSession === session)
-        session.score = menuScore(ac, this.samples, this.mix, this.musicVolume)
+        session.score = menuScore(ac, this.samples, this.decoding, this.mix, this.musicVolume)
     } catch {
       if (this.menuSession === session) this.menu(false)
     }
