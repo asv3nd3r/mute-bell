@@ -4,6 +4,32 @@ const between = (x, a, b) => Math.max(a, Math.min(x, b))
 const unit = (x) => between(x, 0, 1)
 const random = () => Math.random() * 2 - 1
 
+// Keep the first click from flooding a slow connection with 54 simultaneous
+// requests. The menu can play as soon as its own recordings are decoded.
+const hosted = typeof BELL_SITE !== 'undefined' && BELL_SITE
+const menuSounds = ['voices', 'bell', 'ambience', 'vault', 'tollSub']
+const waiting = []
+let inFlight = 0
+async function download(url) {
+  if (inFlight >= 5) await new Promise((resume) => waiting.push(resume))
+  else inFlight++
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const res = await fetch(url, { priority: 'low', cache: attempt ? 'reload' : 'default' })
+        if (!res.ok) throw Error('Audio unavailable')
+        return await res.arrayBuffer()
+      } catch (error) {
+        if (attempt) throw error
+        await new Promise((resolve) => setTimeout(resolve, 750))
+      }
+    }
+  } finally {
+    if (waiting.length) waiting.shift()()
+    else inFlight--
+  }
+}
+
 // Read each lazy URL once, when the corresponding decoder is ready. Passing
 // the entire embedded bank through fetch() makes the browser parse megabytes
 // of URL text on the same turn as the first frame.
@@ -20,6 +46,7 @@ async function bytes(path) {
       return data.buffer
     }
   }
+  if (hosted) return download(url)
   const res = await fetch(url, path.endsWith('.json') ? { cache: 'no-store' } : undefined)
   if (!res.ok) throw Error('Audio unavailable')
   return res.arrayBuffer()
@@ -433,6 +460,8 @@ export class Sound {
   }
 
   async _load(ac) {
+    let menuDecoded
+    if (hosted) this.menuReady = new Promise((resolve) => { menuDecoded = resolve })
     const manifest = await this.manifest
     const selectSong = (buffer) => {
       this.song = buffer
@@ -459,19 +488,22 @@ export class Sound {
     }
     // Give the opening and an immediate fight a head start. Decode in the
     // browser's audio threads, yielding between short runs of byte conversion.
-    const queue = new Set([...firstSounds, ...Object.keys(manifest)])
+    const queue = new Set([...(hosted && this.menuSession ? menuSounds : []), ...firstSounds, ...Object.keys(manifest)])
     // The second full-length recording is only needed if the main one fails.
     const fallback = queue.delete('music')
-    const jobs = []
+    const jobs = [], opening = []
     let end = performance.now() + 2
     for (const name of queue) {
       if (!manifest[name]) continue
-      jobs.push(decode(name))
+      const job = decode(name)
+      jobs.push(job)
+      if (hosted && menuSounds.includes(name)) opening.push(job)
       if (performance.now() >= end || name === 'abyss') {
         await nextTask()
         end = performance.now() + 2
       }
     }
+    if (hosted) Promise.all(opening).then(menuDecoded)
     this.verb.buffer = room(ac)
     await Promise.all(jobs)
     if (!this.song && fallback) await decode('music')
@@ -578,7 +610,7 @@ export class Sound {
       // Silence the live chapel, including its continuous loops. Menu audio
       // has its own music control and shares only the limiter and master.
       slide(this.impact.gain, 0, 0.018, ac.currentTime)
-      await ready
+      await (hosted ? Promise.race([ready, this.menuReady]) : ready)
       if (this.menuSession === session)
         session.score = menuScore(ac, this.samples, this.mix, this.musicVolume)
     } catch {

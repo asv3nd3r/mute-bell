@@ -86,7 +86,7 @@ const options = {
   bundle: true,
   minify: true,
   legalComments: 'inline',
-  define: { BELL_QA: String(mode) },
+  define: { BELL_QA: String(mode), BELL_SITE: String(site) },
   target: 'es2021',
   plugins: [
     {
@@ -118,7 +118,7 @@ const script = '<script>' + result.outputFiles[0].text.replace(/<\/script/gi, '<
 const sharing = site ? `
 <link rel="preload" as="image" href="${title}" fetchpriority="high">
 <link rel="modulepreload" href="${sceneURL}">
-${textures.sort().map(url => '<link rel="preload" as="image" href="' + url + '" fetchpriority="low">').join('\n')}
+${textures.sort().map(url => '<link rel="preload" as="image" href="' + url + '" fetchpriority="high">').join('\n')}
 <meta name="description" content="Every toll brings another wave. Survive the flooded church in this browser horror FPS. Play in English or Russian.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Mute Bell · Немой колокол">
