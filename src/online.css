@@ -1,0 +1,169 @@
+/* The same period selector controls personal and global records. */
+#scoreScope {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0 auto 6px;
+}
+#scoreScope::before, #scoreScope::after {
+  content: '';
+  width: clamp(20px, 9vw, 92px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #bf8850b8);
+}
+#scoreScope::after { transform: rotate(180deg) }
+#scoreScope button {
+  color: #cbbfb1;
+  font-size: clamp(15px, 1.75vw, 21px);
+  letter-spacing: .082em;
+  padding: 10px clamp(8px, 1.3vw, 18px);
+}
+#scoreScope button[aria-pressed=true] {
+  color: var(--gold);
+  background: radial-gradient(ellipse, #a3351857, transparent 72%);
+}
+#scoreScope button[aria-pressed=true]::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 2.5px);
+  bottom: 2px;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: currentColor;
+}
+#scoreScope ~ #place { margin-bottom: 0 }
+#scoreScope ~ #period button { padding-block: 9px }
+#rankLine {
+  position: relative;
+  min-height: 47px;
+  display: grid;
+  place-items: center;
+  padding-inline: 39px;
+  font: 500 clamp(12px, 1.2vw, 15px)/1.35 system-ui,sans-serif;
+  color: #d8b482;
+}
+#refreshBoard {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  margin-top: -19px;
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  color: var(--gold);
+}
+#refreshBoard:disabled { opacity: .45; cursor: progress }
+#refreshBoard svg { stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; width: 100% }
+#rankScroll {
+  max-height: max(110px, calc(96vh - 390px));
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #87623f transparent;
+}
+#worldScores {
+  width: 100%;
+  border-spacing: 0;
+  font: normal clamp(12px, 1.35vw, 16px)/1.3 system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#worldScores th, #worldScores td {
+  padding: clamp(5px,.73vh,9px) 5px;
+  text-align: center;
+  border-bottom: 1px solid #ead1b01f;
+}
+#worldScores th {
+  position: sticky;
+  top: 0;
+  font-size: .87em;
+  font-weight: 500;
+  background: #090b0d;
+  color: #d0bda2;
+}
+#worldScores td:first-child { color: var(--metal) }
+#worldScores :is(td, th):nth-child(2) { text-align: left; width: 44% }
+#worldScores :is(td, th):last-child { text-align: right; padding-right: 10px }
+#worldScores td:last-child { font-weight: 650 }
+#worldScores bdi {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: min(26vw, 194px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#worldScores .mine {
+  color: #ffda99;
+  background: linear-gradient(90deg, transparent, #972e2259, transparent);
+}
+#worldScores .mine small { margin-left: 5px; color: var(--gold) }
+#worldScores .outside td { border-top: 1px dashed #be925c80 }
+#over:has(#postRun), #over:has(#postRun) * { touch-action: pan-y }
+#over:has(#postRun) { width: min(94vw, 500px) }
+#over:has(#postRun) > * { flex-shrink: 0 }
+#over:has(#postRun) #stats { margin: 0 0 .25em; font-size: clamp(16px, 3vh, 23px) }
+#over:has(#postRun) #best { margin-bottom: 0; font-size: clamp(13px, 1.95vh, 16px) }
+#postRun {
+  width: min(98%, 385px);
+  margin: clamp(10px, 3vh, 30px) auto;
+}
+#scoreForm { display: flex; justify-content: center; align-items: stretch }
+#nick {
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+  padding: 0 12px;
+  background: #0707099c;
+  border: 1px solid #94765699;
+  border-right: 0;
+  border-radius: 0;
+  color: var(--paper);
+  font: 400 16px/1.4 system-ui,sans-serif;
+  touch-action: auto;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+}
+#nick::placeholder { color: #b2a79c }
+#nick[aria-invalid=true] { border-color: #c64b34 }
+#sendScore, #receipt {
+  height: 44px;
+  padding-inline: clamp(10px, 2.3vw, 18px);
+  font-size: clamp(14px, 1.58vw, 17px);
+  letter-spacing: .08em;
+  color: #ffdda5;
+  background: linear-gradient(105deg, #6e321d61, #93371b6b 50%, #6e321d61);
+  border: 1px solid #bb8753ad;
+}
+#sendScore:disabled { opacity: .56; cursor: progress }
+#over #postHint {
+  color: #cfbaa1;
+  margin: 9px auto 0;
+  font: 400 clamp(12px, 1.52vh, 14px)/1.35 system-ui,sans-serif;
+}
+#scoreForm[hidden] + #receipt[hidden] + #postHint { margin-top: 0 }
+@media(max-width:440px) {
+  #worldScores th, #worldScores td {padding-inline: 2px; font-size: 11px}
+  #worldScores :is(th,td):last-child { padding-right: 2px }
+  #worldScores bdi { max-width: 22vw }
+}
+@media(max-height:745px) {
+  #leaders:has(#scoreScope) .sigil, #over:has(#postRun) .sigil { display: none }
+  #leaders:has(#scoreScope), #over:has(#postRun) { padding-block: 4px }
+  #rankScroll { max-height: max(112px, calc(96vh - 285px)) }
+}
+@media(max-height:535px) {
+  #scoreScope { margin-bottom: 0 }
+  #scoreScope button { padding-block: 6px }
+  #scoreScope ~ #period button { padding-block: 7px }
+  #rankLine { min-height: 36px }
+  #rankScroll { max-height: max(90px, calc(96vh - 208px)) }
+  #scoreScope ~ .back { margin: 6px auto 0 }
+  #over:has(#postRun) h2 { margin: 0 0 2px; font-size: 26px }
+  #over:has(#postRun) #stats { margin: 0 }
+  #over:has(#postRun) #again { height: 42px }
+  #postRun { margin: 9px auto }
+  #sendScore, #receipt { height: 37px }
+  #over #postHint { margin-top: 5px }
+}

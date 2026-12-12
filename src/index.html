@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080b0e"><title data-en="The Mute Bell">Немой колокол</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23921b14' d='M0 0H32V32H0Z'/%3E%3Cpath fill='%23ffdfae' d='M15 2L9 7L6 21L3 24H15L12 18L17 14L15 8L20 15L15 19L18 24H29L26 21L23 7Z M13 26Q16 33 19 26Z'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body data-mode="menu">
+<svg style="position:fixed;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="bell" viewBox="0 0 64 72"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M29 14Q23 3 32 3Q41 3 35 14M13 48C21 42 10 18 32 13C54 18 43 42 51 48L56 53V56Q32 61 8 56V53ZM10 52Q34 56 54 52M17 41Q32 44 47 41M19 26Q32 22 45 26M29 59Q32 70 35 59M16 16L12 12M48 16L52 12M9 32H2M55 32H62"/><path stroke-width="2.8" d="M32 13L29 30L35 34L31 42L35 46L31 57"/></g></symbol>
+<symbol id="sigil" viewBox="0 0 140 105"><g stroke="currentColor" stroke-width=".85" fill="none"><path d="M70 0L106 54L70 99L34 54Z M70 12L116 54L70 89L24 54Z M2 54H41M99 54H138 M70 0V19M70 85V105 M10 49L22 54L10 59M130 49L118 54L130 59"/><circle cx="70" cy="52" r="32"/><circle cx="70" cy="52" r="35" stroke-dasharray="1 4"/></g><use href="#bell" x="41" y="21" width="58" height="65"/></symbol>
+<symbol id="stake" viewBox="0 0 28 48"><path fill="currentColor" d="M14 0L19 14L17 39L19 46H9L11 39L9 14ZM10 14L14 18L18 14L14 8Z" fill-rule="evenodd"/><path stroke="#362018" stroke-width="1" d="M14 19V40M10 35H18M10 38H18"/></symbol>
+<symbol id="life" viewBox="0 0 32 40"><path fill="currentColor" fill-rule="evenodd" d="M16 0C13 10 3 16 3 25A13 13 0 0 0 29 25C29 16 19 10 16 0ZM15 13L13 23L9 25L14 26L16 33L18 26L23 25L19 23Z"/></symbol>
+<symbol id="soundOn" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM15 8Q19 12 15 16M18 5Q25 12 18 19"/></symbol>
+<symbol id="soundOff" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 9L22 15M16 15L22 9"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15"/></symbol>
+<symbol id="rhomb" viewBox="0 0 30 30"><path d="M15 1L26 15L15 29L4 15Z" stroke="currentColor" fill="none"/><path fill="currentColor" d="M15 6L21 15L15 24L9 15Z"/></symbol>
+<filter id="etch"><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" result="n"/><feColorMatrix in="n" type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="2" intercept="-.33"/><feFuncG type="linear" slope="2" intercept="-.33"/><feFuncB type="linear" slope="2" intercept="-.33"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/></filter>
+</defs></svg>
+<canvas id="view" tabindex="-1" aria-label="Немой колокол" data-en-aria-label="The Mute Bell"></canvas>
+<section id="hud" hidden>
+ <div class="vignette"></div><div id="shade"></div><div id="blood"></div><div id="pulse"></div>
+ <div id="wave"><span class="orn"><i></i><svg><use href="#bell"/></svg><i></i></span><strong id="waveTag"></strong><div id="remaining"></div></div>
+ <div id="score"><b id="points">0</b><span data-en="Score">Счёт</span><div id="combo"></div></div>
+ <button id="pauseGame" aria-label="Пауза" data-en-aria-label="Pause">Ⅱ</button>
+ <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="mark"></div><div id="direction"></div>
+ <div id="notice"></div><div id="cavein" data-en="Falling debris">Свод рушится</div><div id="pickup"></div>
+ <div id="health" class="meter"><span class="gem"><svg><use href="#life"/></svg></span><b id="hp">100</b><div id="bar"><i></i></div></div>
+ <div id="ammo" class="meter"><span class="gem"><svg><use href="#stake"/></svg></span><b id="bolts">12</b><span class="max">/ 18</span><div id="pips"></div></div>
+ <div id="dash"><i></i><svg><use href="#rhomb"/></svg><i></i></div>
+ <div id="hint"></div>
+ <div id="mobile"><div id="move"><i></i></div><button id="shoot" aria-label="Выстрел" data-en-aria-label="Fire"><svg><use href="#stake"/></svg></button><button id="dodge" aria-label="Рывок" data-en-aria-label="Dash">»</button></div>
+</section>
+<div id="cover"></div><canvas id="motes"></canvas>
+<main id="menu">
+ <div id="language" class="language" role="group" aria-label="Язык" data-en-aria-label="Language"><button type="button" lang="ru" data-language="ru" aria-label="Русский">RU</button><span aria-hidden="true">/</span><button type="button" lang="en" data-language="en" aria-label="English">EN</button></div>
+ <div id="home">
+  <svg class="sigil"><use href="#sigil"/></svg>
+  <h1><small data-en="The Mute">Немой</small><span data-en="Bell">Колокол</span></h1>
+  <div class="orn divide"><i></i><svg><use href="#rhomb"/></svg><i></i></div>
+  <div class="actions"><button class="primary" id="play"><span data-en="Start game">Начать игру</span></button>
+  <button class="minor" data-panel="leaders" data-en="Leaderboard">Рекорды</button>
+  <button class="minor" data-panel="guide" data-en="Controls">Управление</button><button class="minor" data-panel="settings" data-en="Settings">Настройки</button></div>
+ </div>
+ <div class="record" hidden id="record"></div>
+</main>
+<div id="veil" hidden></div>
+<section class="panel" id="pause" hidden>
+ <svg class="sigil"><use href="#sigil"/></svg>
+ <h2 data-en="Paused">Пауза</h2><p class="caption" id="session"></p>
+ <div class="actions"><button class="primary" id="resume"><span data-en="Resume">Продолжить</span></button>
+ <button class="minor" data-panel="guide" data-en="Controls">Управление</button><button class="minor" data-panel="settings" data-en="Settings">Настройки</button><button class="minor" data-home data-en="Main menu">В меню</button></div>
+</section>
+<section class="panel" id="guide" hidden>
+ <h2 data-en="Controls">Управление</h2>
+ <dl class="desktop"><dt data-en="Move">Движение</dt><dd>W A S D</dd><dt data-en="Look around">Обзор</dt><dd data-en="Mouse or arrow keys">Мышь или стрелки</dd><dt data-en="Fire once">Один выстрел</dt><dd data-en="Left click or F">ЛКМ или F</dd><dt data-en="Sprint">Бег</dt><dd data-en="Hold Shift">Зажмите Shift</dd><dt data-en="Dash">Рывок</dt><dd data-en="Right click">ПКМ</dd><dt data-en="Jump">Прыжок</dt><dd data-en="Space">Пробел</dd><dt data-en="Record video">Запись видео</dt><dd data-en="V · up to 1 min">V · до минуты</dd><dt data-en="Pause">Пауза</dt><dd>Esc</dd></dl>
+ <p class="touchOnly" data-en="Push the left stick all the way to sprint. Drag on the right to look around. Tap the stake to fire once or the double arrow to dash.">Для бега отклоните левый стик до упора. Поворачивайтесь касанием справа. Одно касание кнопки с колом — один выстрел. Двойная стрелка — рывок.</p>
+ <p data-en="Aim for the Bell Ringers’ masks. Collect the glowing stakes when enemies crumble. Getting hit makes you limp for a few seconds. Clear a wave to regain some health.">Цельтесь в маски Звонарей. Собирайте светящиеся колья после распада врагов. После удара вы несколько секунд хромаете. В конце волны часть здоровья восстановится.</p>
+ <button class="minor back" data-back data-en="Back">Вернуться</button>
+</section>
+<section class="panel" id="settings" hidden>
+ <h2 data-en="Settings">Настройки</h2>
+ <div class="languageRow"><span id="languageLabel" data-en="Language">Язык</span><div class="language" role="group" aria-labelledby="languageLabel"><button type="button" lang="ru" data-language="ru" aria-label="Русский">RU</button><span aria-hidden="true">/</span><button type="button" lang="en" data-language="en" aria-label="English">EN</button></div></div>
+ <label data-en="Volume">Громкость<input type="range" id="volume" min="0" max="100"></label>
+ <label data-en="Music">Музыка<input type="range" id="music" min="0" max="100"></label>
+ <label data-en="Sensitivity">Чувствительность<input type="range" id="sense" min="20" max="200"></label>
+ <label data-en="Graphics">Качество<select id="quality"><option value="low" data-en="Fast">Быстрое</option><option value="auto" data-en="Auto">Авто</option><option value="high" data-en="High">Высокое</option></select></label>
+ <label data-en="Camera shake">Тряска камеры<input id="shaking" type="checkbox"></label>
+ <label data-en="Motion blur">Размытие зрения<input id="blur" type="checkbox"></label>
+ <button class="minor back" data-back data-en="Back">Вернуться</button>
+</section>
+<section class="panel" id="leaders" hidden aria-labelledby="leaderTitle">
+ <svg class="sigil"><use href="#sigil"/></svg>
+ <h2 id="leaderTitle" data-en="Leaderboard">Рекорды</h2>
+ <p id="place" class="caption"></p>
+ <div id="period" role="group" aria-label="Период" data-en-aria-label="Ranking period">
+   <button data-range="daily" data-en="Today">Сегодня</button><button data-range="weekly" data-en="This week">Неделя</button><button data-range="all" data-en="All time">Всё время</button>
+ </div>
+ <div id="results" aria-live="polite">
+  <p id="noRuns"></p>
+  <table id="runs"><thead><tr><th scope="col" data-en="#">№</th><th scope="col" data-en="Date">Дата</th><th scope="col" data-en="Wave">Волна</th><th scope="col" data-en="Kills">Убито</th><th scope="col" data-en="Time">Время</th><th scope="col" data-en="Score">Очки</th></tr></thead><tbody></tbody></table>
+ </div>
+ <button class="minor back" data-back data-en="Back">Вернуться</button>
+</section>
+<section class="panel" id="over" hidden>
+ <svg class="sigil"><use href="#sigil"/></svg><h2 data-en="The bell falls silent">Звон стих</h2>
+ <p id="stats"></p><p class="caption" id="best"></p>
+ <div class="actions"><button class="primary" id="again"><span data-en="Try again">Ещё раз</span></button><button class="minor" data-panel="leaders" data-en="Leaderboard">Рекорды</button><button class="minor" data-home data-en="Main menu">В меню</button></div>
+</section>
+<aside id="tools"><button id="mute"><span id="listen" hidden data-en="Enable sound">Включить звук</span><svg><use href="#soundOn"/></svg></button><button title="Полный экран" data-en-title="Fullscreen" aria-label="Полный экран" data-en-aria-label="Fullscreen" id="fullscreen"><svg><use href="#full"/></svg></button></aside>
+<div id="issue" hidden></div>
+<!--MEDIA-->
+<script>/*SOUND*/</script>
+<script>/*GAME*/</script>
+</body>
+</html>

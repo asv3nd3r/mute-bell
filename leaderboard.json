@@ -1,0 +1,21 @@
+{
+  "gameName": "The Mute Bell",
+  "fields": [
+    { "name": "score", "type": "int", "min": 25, "max": 500000000 },
+    { "name": "wave", "type": "int", "min": 1, "max": 10000 },
+    { "name": "kills", "type": "int", "min": 0, "max": 150000 },
+    { "name": "seconds", "type": "int", "min": 1, "max": 86400, "duration": true, "public": false }
+  ],
+  "boards": [
+    { "slug": "daily", "period": "daily", "sort": [["score","desc"],["wave","desc"]], "keep": "best" },
+    { "slug": "weekly", "period": "weekly", "sort": [["score","desc"],["wave","desc"]], "keep": "best" },
+    { "slug": "all", "period": "all", "sort": [["score","desc"],["wave","desc"]], "keep": "best" }
+  ],
+  "rules": [
+    { "type": "min_per", "field": "score", "per": "kills", "ratio": 100, "offset": 0 },
+    { "type": "max_per", "field": "score", "per": "kills", "ratio": 2000, "offset": 1 },
+    { "type": "max_per", "field": "wave", "per": "kills", "ratio": 1, "offset": 1 },
+    { "type": "max_per", "field": "kills", "per": "seconds", "ratio": 3, "offset": 1 }
+  ],
+  "allowedOrigins": ["https://asv3nd3r.github.io"]
+}
