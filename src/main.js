@@ -1,7 +1,6 @@
 import { lang, tr, onLanguage } from './i18n.js'
 import { createCapture } from './capture.js'
 import { DisplayMotion, period } from './motion.js'
-import { Engine } from './visual.js'
 import { Arena, clamp, numeral } from './world.js'
 import { ranking, periods } from './ranking.js'
 import { onlineBoard } from './online.js'
@@ -48,8 +47,8 @@ const fmt = (value) => formats[lang()](value)
 const ruPlural = new Intl.PluralRules('ru')
 const stakes = { one: 'кол', few: 'кола', many: 'кольев' }
 const loadError = () => tr(
-  'Сцена не загрузилась. Проверьте файл игры и поддержку WebGL 2 в браузере.',
-  'Could not load the scene. Check the game file and make sure your browser supports WebGL 2.',
+  'Сцена не загрузилась. Проверьте соединение или файл игры и поддержку WebGL 2.',
+  'Could not load the scene. Check your connection or game file and WebGL 2 support.',
 )
 const state = new Arena(onEvent)
 const motion = new DisplayMotion()
@@ -749,6 +748,7 @@ if (periods.includes(linkedPeriod)) {
 requestAnimationFrame(frame)
 async function prepare() {
   try {
+    const { Engine } = await import('./visual.js')
     const scene = new Engine(canvas)
     await scene.prepare(state, settings)
     engine = scene

@@ -25,13 +25,17 @@ function publish(file, bytes) {
 // Keep the original PNGs as sources. Building also works on a machine
 // without the optional WebP encoder, using the original bytes in that case.
 let webp = true
+const textures = []
 function artwork(file) {
-  const image = (bytes, ext) => site
-    ? publish('assets/' + basename(file, '.png') + '.' + ext, bytes)
-    : encode(bytes, 'image/' + ext)
+  const image = (bytes, ext) => {
+    if (!site) return encode(bytes, 'image/' + ext)
+    const url = publish('assets/' + basename(file, '.png') + '.' + ext, bytes)
+    if (basename(file) !== 'title.png') textures.push(url)
+    return url
+  }
   if (webp) {
     try {
-      const options = site ? ['-q', '94', '-sharp_yuv'] : ['-lossless', '-exact']
+      const options = site ? ['-q', '89', '-sharp_yuv'] : ['-lossless', '-exact']
       const bytes = execFileSync(
         'cwebp',
         ['-quiet', ...options, '-m', '4', '-mt', '-metadata', 'icc', file, '-o', '-'],
@@ -78,8 +82,7 @@ const css = (read('src/style.css') + '\n' + read('src/online.css'))
 const licenses = ['three', '@fontsource/cormorant-garamond']
   .map((name) => read('node_modules/' + name + '/LICENSE'))
   .join('\n')
-const result = await build({
-  entryPoints: ['src/main.js'],
+const options = {
   bundle: true,
   minify: true,
   legalComments: 'inline',
@@ -96,15 +99,26 @@ const result = await build({
     },
   ],
   write: false,
-})
-const game = result.outputFiles[0]
-const gameURL = site && publish('game.js', game.contents)
-const script = site
-  ? '<script src="' + gameURL + '"></script>'
-  : '<script>' + game.text.replace(/<\/script/gi, '<\\/script') + '</script>'
+}
+// Keep the menu, language switch and scores responsive while Three.js loads.
+// The offline build bundles the same dynamic import into the standalone HTML.
+let sceneURL
+if (site) {
+  const scene = await build({ ...options, entryPoints: ['src/visual.js'], format: 'esm' })
+  sceneURL = publish('game.js', scene.outputFiles[0].contents)
+  options.plugins = [{
+    name: 'hosted-scene',
+    setup(b) {
+      b.onResolve({ filter: /^\.\/visual\.js$/ }, () => ({ path: sceneURL, external: true }))
+    },
+  }]
+}
+const result = await build({ ...options, entryPoints: ['src/main.js'] })
+const script = '<script>' + result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script') + '</script>'
 const sharing = site ? `
 <link rel="preload" as="image" href="${title}" fetchpriority="high">
-<link rel="preload" as="script" href="${gameURL}">
+<link rel="modulepreload" href="${sceneURL}">
+${textures.sort().map(url => '<link rel="preload" as="image" href="' + url + '" fetchpriority="low">').join('\n')}
 <meta name="description" content="Every toll brings another wave. Survive the flooded church in this browser horror FPS. Play in English or Russian.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Mute Bell · Немой колокол">
