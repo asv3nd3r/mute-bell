@@ -37,7 +37,7 @@ const online = onlineBoard({ project, key })
 let record = board.record
 let recent,
   range = 'all'
-const audio = new Sound()
+const audio = new Sound(syncSoundButton)
 const capture = createCapture(canvas, audio, notice)
 const formats = {
   ru: new Intl.NumberFormat('ru-RU').format,
@@ -149,8 +149,14 @@ function syncSound() {
   audio.setMusicVolume(settings.music / 100)
   audio.setVolume(settings.muted ? 0 : settings.volume / 100)
   audio.setMusic(state.phase === 'fight' && !state.ended && mode !== 'menu' ? settings.music / 100 : 0)
-  const silent = settings.muted || !settings.volume || !audio.context
-  $('listen').hidden = mode !== 'menu' || !!audio.context || startQueued
+  syncSoundButton()
+}
+function awaitingSound() {
+  return mode === 'menu' && settings.music > 0 && audio.context?.state !== 'running'
+}
+function syncSoundButton() {
+  const silent = settings.muted || !settings.volume || awaitingSound()
+  $('listen').hidden = !awaitingSound() || startQueued || settings.muted || !settings.volume
   $('mute')
     .querySelector('use')
     .setAttribute('href', silent ? '#soundOff' : '#soundOn')
@@ -193,13 +199,17 @@ function screen(next, tab = null) {
   if (next === 'menu') {
     if (startQueued) cancelStart()
     audio.setMusic(0)
-    if (audio.context && !document.hidden) audio.menu(true)
   }
   if (next === 'pause') {
     audio.pause(true)
     text('session', tr('Волна ', 'Wave ') + numeral(state.wave) + tr('  ·  Счёт ', '  ·  Score ') + fmt(state.score))
   }
   syncSound()
+  if (next === 'menu' && !document.hidden) {
+    // Returning from play also silences the chapel when music is set to zero.
+    if (audio.context) audio.menu(true)
+    else listen()
+  }
 }
 function free() {
   if (mode === 'playing' && !document.pointerLockElement) {
@@ -375,29 +385,31 @@ for (const k of ['volume', 'sense', 'music', 'quality', 'shaking', 'blur']) {
     if (k === 'quality') engine?.resize(settings.quality)
     if (k === 'volume') settings.muted = false
     syncSound()
+    if (k === 'volume' || k === 'music') listen()
     save('settings', settings)
   })
 }
-// No autoplay on page load. An ordinary menu interaction unlocks its theme.
 function listen() {
-  if (mode !== 'menu' || startQueued || settings.muted || !settings.volume) return
+  if (mode !== 'menu' || document.hidden || startQueued || settings.muted || !settings.volume || !settings.music) return
   audio.menu(true)
-  syncSound()
+  syncSoundButton()
 }
-document.addEventListener(
-  'click',
-  (e) => {
-    if (!e.target.closest('#mute, #play, [data-home]')) listen()
-  },
-  true,
-)
+// Keep the sound button and Play in charge of their own first gesture.
+function unlockMenu(e) {
+  if (mode !== 'menu' || (audio.menuSession && audio.context?.state === 'running')) return
+  if (e.target.closest?.('#mute, #play, [data-home]')) return
+  if (e.type === 'keydown' && (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Enter')) return
+  listen()
+}
+for (const event of ['pointerdown', 'touchend', 'click', 'keydown'])
+  document.addEventListener(event, unlockMenu, { capture: true, passive: true })
 $('mute').onclick = () => {
   if (settings.volume === 0) {
     $('volume').value = settings.volume = 75
     settings.muted = false
-  } else settings.muted = audio.context ? !settings.muted : false
-  listen()
+  } else settings.muted = !awaitingSound() && !settings.muted
   syncSound()
+  listen()
   save('settings', settings)
 }
 $('fullscreen').hidden = !(body.requestFullscreen || body.webkitRequestFullscreen)
@@ -440,7 +452,7 @@ document.addEventListener('visibilitychange', () => {
       audio.pause(true)
     }
     pause()
-  }
+  } else if (mode === 'menu' && !audio.menuSession) listen()
 })
 window.addEventListener('blur', pause)
 window.addEventListener('resize', () => engine?.resize(settings.quality))

@@ -10,7 +10,7 @@ Every time the bell tolls, something stirs under the flooded floor. Watch the re
 
 ## Playing
 
-Use a browser with WebGL 2 and hardware acceleration. Sound begins after your first interaction. Camera shake and motion blur can be switched off in Settings.
+Use a browser with WebGL 2 and hardware acceleration. The menu theme fades in automatically. If your browser blocks autoplay, click, tap or press a key in the menu to enable sound. The game remembers your mute and volume settings. Camera shake and motion blur can be switched off in Settings.
 
 | Action | Input |
 | --- | --- |

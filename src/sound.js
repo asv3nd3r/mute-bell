@@ -268,7 +268,8 @@ function menuScore(ac, samples, mix, volume) {
   veil.Q.value = -5
   veil.connect(level)
   const start = ac.currentTime + 0.025
-  slide(fade.gain, 1, 0.34, start)
+  fade.gain.setValueAtTime(0, start)
+  fade.gain.linearRampToValueAtTime(1, start + 2.5)
   const voice = (key, rate, pan) => {
     const node = ac.createBufferSource()
     node.buffer = samples[key]
@@ -335,19 +336,24 @@ function menuScore(ac, samples, mix, volume) {
     level,
     stop() {
       clearInterval(timer)
-      slide(fade.gain, 0, 0.022, ac.currentTime)
+      const now = ac.currentTime, value = fade.gain.value
+      fade.gain.cancelScheduledValues(now)
+      fade.gain.setValueAtTime(value, now)
+      fade.gain.setTargetAtTime(0, now, 0.022)
       for (const source of sources) source.stop(ac.currentTime + 0.132)
     },
   }
 }
 
 export class Sound {
-  constructor() {
+  constructor(onStateChange) {
+    this.onStateChange = onStateChange
     this.volume = 0.78
     this.music = 0
     this.musicVolume = 0.88
     this.paused = false
     this.samples = {}
+    this.decoding = new Map()
 
     this.context = null
     this.active = new Set()
@@ -404,17 +410,22 @@ export class Sound {
     if (!Context) return
     this.paused = false
     clearTimeout(this.suspendTimer)
+    const menu = this.menuSession
     if (!this.context) {
       const ac = (this.context = new Context({ latencyHint: 'interactive' }))
-      const unlocked = ac.resume()
+      if (this.onStateChange) ac.addEventListener('statechange', this.onStateChange)
       this._setup(ac)
-      this.ready = this._load(ac)
-      await unlocked
-    } else {
-      await this.context.resume()
-      slide(this.output.gain, this.volume, 0.018, this.context.currentTime)
     }
-    return this.ready
+    const ac = this.context
+    slide(this.output.gain, this.volume, 0.018, ac.currentTime)
+    // A browser can keep this promise pending until the first user gesture.
+    // Do not fetch the entire sound bank while waiting in the menu.
+    if (ac.state !== 'running') await ac.resume()
+    if (menu) {
+      if (menu !== this.menuSession) return
+      return this.menuReady ??= this._load(ac, true)
+    }
+    return this.ready ??= this._load(ac)
   }
 
   _setup(ac) {
@@ -459,9 +470,7 @@ export class Sound {
     this.fx.connect(cut).connect(tone).connect(this.impact)
   }
 
-  async _load(ac) {
-    let menuDecoded
-    if (hosted) this.menuReady = new Promise((resolve) => { menuDecoded = resolve })
+  async _load(ac, menuOnly = false) {
     const manifest = await this.manifest
     const selectSong = (buffer) => {
       this.song = buffer
@@ -488,23 +497,22 @@ export class Sound {
     }
     // Give the opening and an immediate fight a head start. Decode in the
     // browser's audio threads, yielding between short runs of byte conversion.
-    const queue = new Set([...(hosted && this.menuSession ? menuSounds : []), ...firstSounds, ...Object.keys(manifest)])
+    const queue = new Set(menuOnly ? menuSounds : [...firstSounds, ...Object.keys(manifest)])
     // The second full-length recording is only needed if the main one fails.
     const fallback = queue.delete('music')
-    const jobs = [], opening = []
+    const jobs = []
     let end = performance.now() + 2
     for (const name of queue) {
       if (!manifest[name]) continue
-      const job = decode(name)
-      jobs.push(job)
-      if (hosted && menuSounds.includes(name)) opening.push(job)
+      // Starting a run during the fade must not duplicate the ambience loops.
+      if (!this.decoding.has(name)) this.decoding.set(name, decode(name))
+      jobs.push(this.decoding.get(name))
       if (performance.now() >= end || name === 'abyss') {
         await nextTask()
         end = performance.now() + 2
       }
     }
-    if (hosted) Promise.all(opening).then(menuDecoded)
-    this.verb.buffer = room(ac)
+    if (!menuOnly) this.verb.buffer = room(ac)
     await Promise.all(jobs)
     if (!this.song && fallback) await decode('music')
     if (!this.song && this.samples.music) selectSong(this.samples.music)
@@ -596,8 +604,13 @@ export class Sound {
       if (this.context) slide(this.impact.gain, 1, 0.022, this.context.currentTime)
       return
     }
-    if (previous || typeof document === 'undefined' || document.hidden || this.context?.startRendering) return
-    if (!this.context && navigator.userActivation?.isActive === false) return
+    if (typeof document === 'undefined' || document.hidden || this.context?.startRendering) return
+    if (previous) {
+      // Retry resume synchronously within a click, tap or key event.
+      if (!this.paused && this.context && this.context.state !== 'running')
+        this.context.resume().catch(() => {})
+      return
+    }
     if (this.paused && this.context) this.reset()
     this.setMusic(0)
     this._stopIntro()
@@ -610,7 +623,7 @@ export class Sound {
       // Silence the live chapel, including its continuous loops. Menu audio
       // has its own music control and shares only the limiter and master.
       slide(this.impact.gain, 0, 0.018, ac.currentTime)
-      await (hosted ? Promise.race([ready, this.menuReady]) : ready)
+      await ready
       if (this.menuSession === session)
         session.score = menuScore(ac, this.samples, this.mix, this.musicVolume)
     } catch {
